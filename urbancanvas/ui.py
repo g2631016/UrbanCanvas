@@ -10,7 +10,7 @@ import streamlit as st
 
 from .generator import generate_options
 from .metrics import METRIC_SPECS, Evaluation
-from .models import DesignOption, GreenZone, Project, Volume, classify_concept
+from .models import CONCEPTS, DesignOption, GreenZone, Project, Volume, interpret_concept
 
 DISCLAIMER = (
     "⚠️ 本アプリの評価は、概念設計段階の検討を支援するための**概念的・簡易的な評価**です。"
@@ -39,20 +39,32 @@ def set_project(project: Project) -> None:
     st.session_state["project"] = project
 
 
-def concept_input(prev_text: str) -> str:
-    """設計コンセプトの自由入力欄。判定結果と一致キーワードを表示する（トップとPROJECTで共通）。"""
+def concept_input(prev_text: str, prev_choice: str) -> tuple[str, str]:
+    """設計コンセプトの自由入力欄（トップとPROJECTで共通）。
+    辞書に一致した場合は判定結果を、一致しない場合は警告と近い方向の選択肢を表示する。戻り値は (入力, 選択)。"""
     text = st.text_input(
         "設計コンセプト（自由入力）",
         value=prev_text,
-        placeholder="例：開放的で緑を感じる住宅",
-        help="「開放感」「緑との調和」「機能性」のいずれかに、含まれるキーワードで判定します。",
+        placeholder="例：海の家、図書館、公園の休憩所、テラスのある住宅",
+        help="辞書にある語から、開放感・緑との調和・機能性のいずれかを判定します。",
     )
-    concept, hits = classify_concept(text)
-    if hits:
-        st.caption(f"判定：**{concept}**（一致：{'、'.join(hits)}）")
+    result = interpret_concept(text)
+    choice = prev_choice
+    if result.matched:
+        st.caption(f"判定：**{result.concept}**（一致：{'、'.join(result.keywords)}）")
     else:
-        st.caption(f"判定：**{concept}**（一致するキーワードがないため既定値）")
-    return text
+        st.warning("一致しませんでした。近い方向を選んでください。（辞書にない語は判定できません）")
+        choice = st.selectbox(
+            "近い設計コンセプト",
+            list(CONCEPTS),
+            index=list(CONCEPTS).index(prev_choice) if prev_choice in CONCEPTS else 2,
+        )
+    if result.program_hint:
+        st.caption(f"用途のヒント：{result.program_hint}（用途欄は変更していません）")
+    if result.features:
+        labels = {"terrace": "テラス・屋外", "courtyard": "中庭"}
+        st.caption("空間の特徴：" + "、".join(labels[f] for f in result.features))
+    return text, choice
 
 
 def get_options() -> list[DesignOption]:

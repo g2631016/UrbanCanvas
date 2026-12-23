@@ -20,7 +20,7 @@ prev = ui.get_project()
 c1, c2, c3, c4, c5 = st.columns(5)
 program = c1.selectbox("用途", list(PROGRAMS), index=list(PROGRAMS).index(prev.program))
 with c2:
-    concept_text = ui.concept_input(prev.concept_text)
+    concept_text, concept_choice = ui.concept_input(prev.concept_text, prev.concept_choice)
 site_area = c3.number_input("敷地面積 (m²)", min_value=50.0, max_value=50000.0, value=float(prev.site_area), step=10.0)
 max_floors = c4.number_input("階数上限", min_value=1, max_value=20, value=int(prev.max_floors), step=1)
 height_limit = c5.number_input("高さ上限 (m)", min_value=3.0, max_value=80.0, value=float(prev.height_limit), step=0.5)
@@ -29,6 +29,7 @@ project = replace(
     prev,
     program=program,
     concept_text=concept_text,
+    concept_choice=concept_choice,
     site_area=site_area,
     max_floors=int(max_floors),
     height_limit=height_limit,

@@ -19,7 +19,7 @@ col_a, col_b, col_c = st.columns(3)
 with col_a:
     st.subheader("用途・コンセプト")
     program = st.selectbox("用途", list(PROGRAMS), index=_index(PROGRAMS, prev.program))
-    concept_text = ui.concept_input(prev.concept_text)
+    concept_text, concept_choice = ui.concept_input(prev.concept_text, prev.concept_choice)
 
 with col_b:
     st.subheader("敷地")
@@ -41,6 +41,7 @@ with col_c:
 project = Project(
     program=program,
     concept_text=concept_text,
+    concept_choice=concept_choice,
     site_area=site_area,
     aspect_ratio=aspect_ratio,
     site_shape=site_shape,

@@ -16,12 +16,12 @@ STRATEGY_DESCRIPTIONS = {
     "複数ボリューム型": "3つの棟に分け、棟間の抜けと隣棟間の余白を確保します。階数に変化を付けています。",
     "開放的配置": "建物を敷地の奥側に寄せ、道路側に緑地・オープンスペースを広く残します。最上階にテラスを設けています。",
 }
-# 設計コンセプトごとに、案の並び順（先頭ほど重視する方針）を変える
-STRATEGY_ORDER = {
-    "開放感": ("開放的配置", "中庭型", "複数ボリューム型"),
-    "緑との調和": ("中庭型", "開放的配置", "複数ボリューム型"),
-    "機能性": ("複数ボリューム型", "中庭型", "開放的配置"),
+CONCEPT_STRATEGY = {
+    "開放感": "開放的配置",
+    "緑との調和": "中庭型",
+    "機能性": "複数ボリューム型",
 }
+TERRACE_FEATURE_RATIO = 0.2
 COURTYARD_RATIO = 0.4
 OPEN_TERRACE_RATIO = 0.25
 CLUSTER_GAP = 4.0
@@ -89,12 +89,23 @@ def generate_options(project: Project) -> list[DesignOption]:
         "開放的配置": _open_option,
     }
     options = []
-    for i, strategy in enumerate(STRATEGY_ORDER[project.concept]):
+    for i, strategy in enumerate(_ordered_strategies(project)):
         option = builders[strategy](ctx)
+        if "terrace" in project.features:
+            volumes = [replace(v, terrace_ratio=max(v.terrace_ratio, TERRACE_FEATURE_RATIO)) for v in option.volumes]
+            option = replace(option, volumes=volumes)
         options.append(
             replace(option, name=f"案{i + 1}：{strategy}", note=STRATEGY_DESCRIPTIONS[strategy])
         )
     return options
+
+
+def _ordered_strategies(project: Project) -> list[str]:
+    """コンセプトの順位（一致語のスコア順）を配置方針の順に変換する。中庭の語があれば中庭型を先頭に。"""
+    ranking = list(project.concept_ranking)
+    if "courtyard" in project.features:
+        ranking = ["緑との調和"] + [c for c in ranking if c != "緑との調和"]
+    return [CONCEPT_STRATEGY[c] for c in ranking]
 
 
 def _rect(cell: _Cell, center: tuple[float, float]) -> Polygon:

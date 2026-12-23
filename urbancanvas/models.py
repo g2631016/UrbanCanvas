@@ -12,27 +12,92 @@ SITE_SHAPES = ("矩形", "台形（道路と反対側が狭い）")
 VOID_TYPES = ("なし", "中庭", "吹き抜け")
 MATERIALS = ("コンクリート", "木材", "金属パネル", "ガラス", "レンガ")
 
-# 設計コンセプトは自由入力し、含まれるキーワードで判定する。
-CONCEPT_KEYWORDS: dict[str, tuple[str, ...]] = {
-    "開放感": ("開放", "抜け", "広々", "広がり", "明るい", "解放", "眺望"),
-    "緑との調和": ("緑", "自然", "庭", "植栽", "樹木", "環境", "芝生"),
-    "機能性": ("機能", "効率", "動線", "合理", "使いやすさ", "便利", "整理"),
-}
+# 設計コンセプト判定の辞書。(語, 種類, 値, 重み)
+#   concept: 値は CONCEPTS のいずれか。重みはそのコンセプトへの寄与
+#   feature: 空間特徴（terrace=テラス・屋外、courtyard=中庭）
+#   program: 用途のヒント（PROGRAMS のキー）。用途欄の値は自動変更しない
+CONCEPT_LEXICON: tuple[tuple[str, str, str, int], ...] = (
+    ("開放的", "concept", "開放感", 2), ("開放感", "concept", "開放感", 2), ("開放", "concept", "開放感", 2),
+    ("眺望", "concept", "開放感", 2), ("見晴らし", "concept", "開放感", 2), ("抜け", "concept", "開放感", 2),
+    ("広々", "concept", "開放感", 2), ("広がり", "concept", "開放感", 2), ("解放", "concept", "開放感", 2),
+    ("海の家", "concept", "開放感", 2), ("海辺", "concept", "開放感", 2), ("海", "concept", "開放感", 2),
+    ("浜", "concept", "開放感", 2), ("ビーチ", "concept", "開放感", 2), ("マリン", "concept", "開放感", 2),
+    ("湖", "concept", "開放感", 1), ("景色", "concept", "開放感", 1), ("眺め", "concept", "開放感", 1),
+    ("明るい", "concept", "開放感", 1), ("風通し", "concept", "開放感", 1), ("休憩", "concept", "開放感", 1),
+    ("カフェ", "concept", "開放感", 1),
+    ("緑地", "concept", "緑との調和", 2), ("緑", "concept", "緑との調和", 2), ("自然", "concept", "緑との調和", 2),
+    ("庭", "concept", "緑との調和", 2), ("植栽", "concept", "緑との調和", 2), ("樹木", "concept", "緑との調和", 2),
+    ("森", "concept", "緑との調和", 2), ("林", "concept", "緑との調和", 2), ("公園", "concept", "緑との調和", 2),
+    ("芝生", "concept", "緑との調和", 2), ("里山", "concept", "緑との調和", 2), ("ガーデン", "concept", "緑との調和", 2),
+    ("水辺", "concept", "緑との調和", 1), ("環境", "concept", "緑との調和", 1), ("花", "concept", "緑との調和", 1),
+    ("機能的", "concept", "機能性", 2), ("機能", "concept", "機能性", 2), ("効率的", "concept", "機能性", 2),
+    ("効率", "concept", "機能性", 2), ("動線", "concept", "機能性", 2), ("合理", "concept", "機能性", 2),
+    ("使いやすさ", "concept", "機能性", 2), ("図書館", "concept", "機能性", 2), ("工場", "concept", "機能性", 2),
+    ("事務所", "concept", "機能性", 2), ("オフィス", "concept", "機能性", 2), ("倉庫", "concept", "機能性", 2),
+    ("病院", "concept", "機能性", 2), ("物流", "concept", "機能性", 2), ("便利", "concept", "機能性", 1),
+    ("整理", "concept", "機能性", 1), ("学校", "concept", "機能性", 1), ("作業", "concept", "機能性", 1),
+    ("中庭", "concept", "緑との調和", 2), ("中庭", "feature", "courtyard", 0),
+    ("コートヤード", "feature", "courtyard", 0), ("パティオ", "feature", "courtyard", 0),
+    ("テラス", "feature", "terrace", 0), ("屋外", "feature", "terrace", 0), ("縁側", "feature", "terrace", 0),
+    ("ベランダ", "feature", "terrace", 0), ("バルコニー", "feature", "terrace", 0), ("デッキ", "feature", "terrace", 0),
+    ("住宅", "program", "住宅", 0), ("住まい", "program", "住宅", 0), ("家", "program", "住宅", 0),
+    ("住戸", "program", "住宅", 0), ("マンション", "program", "住宅", 0), ("戸建", "program", "住宅", 0),
+    ("店舗", "program", "商業", 0), ("カフェ", "program", "商業", 0), ("海の家", "program", "商業", 0),
+    ("レストラン", "program", "商業", 0), ("飲食", "program", "商業", 0), ("商業", "program", "商業", 0),
+    ("ホテル", "program", "商業", 0), ("物販", "program", "商業", 0),
+    ("図書館", "program", "公共", 0), ("公民館", "program", "公共", 0), ("役所", "program", "公共", 0),
+    ("市民", "program", "公共", 0), ("ホール", "program", "公共", 0), ("博物館", "program", "公共", 0),
+    ("美術館", "program", "公共", 0),
+    ("学校", "program", "教育", 0), ("教室", "program", "教育", 0), ("大学", "program", "教育", 0),
+    ("保育", "program", "教育", 0), ("幼稚園", "program", "教育", 0), ("研究", "program", "教育", 0),
+)
 DEFAULT_CONCEPT = "機能性"
 
 
-def classify_concept(text: str) -> tuple[str, list[str]]:
-    """自由入力から設計コンセプトを判定する。一致したキーワードが最も多いものを採用し、同数なら CONCEPTS の順。
-    一致がなければ DEFAULT_CONCEPT を返す。戻り値は (判定結果, 一致したキーワード)。"""
-    best, best_hits, best_score = DEFAULT_CONCEPT, [], 0
-    for concept in CONCEPTS:
-        hits = [k for k in CONCEPT_KEYWORDS[concept] if k in text]
-        score = sum(text.count(k) for k in hits)
-        if score > best_score:
-            best, best_hits, best_score = concept, hits, score
-    if best_score == 0:
-        return DEFAULT_CONCEPT, []
-    return best, best_hits
+@dataclass(frozen=True)
+class ConceptResult:
+    matched: bool  # コンセプトを表す語が1つでも一致したか
+    concept: str | None
+    ranking: tuple[str, ...]  # スコア順（同点は CONCEPTS の順）
+    keywords: tuple[str, ...]
+    features: tuple[str, ...]
+    program_hint: str | None
+
+
+def interpret_concept(text: str) -> ConceptResult:
+    """自由入力を辞書で解釈する。長い語から順に照合し、一致した部分は次の照合から除外する（二重計上を防ぐ）。"""
+    entries: dict[str, list[tuple[str, str, int]]] = {}
+    for word, kind, value, weight in CONCEPT_LEXICON:
+        entries.setdefault(word, []).append((kind, value, weight))
+
+    remaining = text
+    scores = {concept: 0 for concept in CONCEPTS}
+    keywords: list[str] = []
+    features: list[str] = []
+    programs: list[str] = []
+    for word in sorted(entries, key=len, reverse=True):
+        if word not in remaining:
+            continue
+        keywords.append(word)
+        for kind, value, weight in entries[word]:
+            if kind == "concept":
+                scores[value] += weight
+            elif kind == "feature" and value not in features:
+                features.append(value)
+            elif kind == "program":
+                programs.append(value)
+        remaining = remaining.replace(word, "\0" * len(word))
+
+    matched = any(scores.values())
+    ranking = tuple(sorted(CONCEPTS, key=lambda c: -scores[c]))
+    return ConceptResult(
+        matched=matched,
+        concept=ranking[0] if matched else None,
+        ranking=ranking,
+        keywords=tuple(keywords),
+        features=tuple(features),
+        program_hint=programs[0] if programs else None,
+    )
 
 
 @dataclass
@@ -41,6 +106,7 @@ class Project:
 
     program: str = "住宅"
     concept_text: str = "緑との調和"
+    concept_choice: str = DEFAULT_CONCEPT  # 辞書に一致しない時にユーザーが選ぶ近い方向
     site_area: float = 800.0
     aspect_ratio: float = 1.0  # 奥行き / 間口
     site_shape: str = SITE_SHAPES[0]
@@ -54,8 +120,25 @@ class Project:
     target_far: float = 1.5  # 目標容積率（0〜）
 
     @property
+    def concept_result(self) -> ConceptResult:
+        return interpret_concept(self.concept_text)
+
+    @property
     def concept(self) -> str:
-        return classify_concept(self.concept_text)[0]
+        """一致した語から判定したコンセプト。一致しない場合はユーザーが選んだ近い方向。"""
+        result = self.concept_result
+        return result.concept if result.matched else self.concept_choice
+
+    @property
+    def concept_ranking(self) -> tuple[str, ...]:
+        result = self.concept_result
+        if result.matched:
+            return result.ranking
+        return (self.concept_choice,) + tuple(c for c in CONCEPTS if c != self.concept_choice)
+
+    @property
+    def features(self) -> tuple[str, ...]:
+        return self.concept_result.features
 
     @property
     def floor_height(self) -> float:
