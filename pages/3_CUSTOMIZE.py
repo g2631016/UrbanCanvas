@@ -68,6 +68,9 @@ if not edited.volumes:
 
 before = evaluate(project, base)
 after = evaluate(project, edited)
+inside = after.metrics["within_site"] >= 0.5
+if not inside:
+    st.error("建物が敷地の外にはみ出しています。敷地内に収めてから保存してください。")
 
 st.subheader("編集前後の比較")
 left, right = st.columns(2)
@@ -79,6 +82,6 @@ with right:
 keys = ["building_area", "gfa", "coverage", "far", "green_ratio", "open_ratio", "max_height", "shadow_neighbor_ratio", "daylight_ratio", "outside_buildable"]
 st.dataframe(ui.comparison_frame(before, after, keys), width="stretch", hide_index=True)
 
-if st.button("編集後の案を保存（比較候補に追加）", type="primary"):
+if st.button("編集後の案を保存（比較候補に追加）", type="primary", disabled=not inside):
     ui.set_options(options + [edited])
     st.success(f"「{edited.name}」を保存しました。5. COMPARE で比較できます。")

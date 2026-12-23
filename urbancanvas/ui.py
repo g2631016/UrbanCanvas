@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import math
+from dataclasses import asdict
 from typing import Any
 
 import pandas as pd
@@ -97,11 +99,31 @@ def show_disclaimer() -> None:
 def format_value(value: float | None, unit: str) -> str:
     if value is None:
         return "—"
+    if unit == "判定":
+        return "はい" if value >= 0.5 else "いいえ"
     if unit == "%":
         return f"{value * 100:.1f}%"
     if unit == "階":
         return f"{value:.0f}階"
     return f"{value:,.1f} {unit}"
+
+
+def options_to_json(project: Project, evals: list[Evaluation]) -> str:
+    """条件・各案の形状・指標を JSON にする（比較ページの書き出し用）。"""
+    payload = {
+        "project": asdict(project),
+        "options": [
+            {
+                "name": ev.option.name,
+                "strategy": ev.option.strategy,
+                "volumes": [asdict(v) for v in ev.option.volumes],
+                "greens": [asdict(g) for g in ev.option.greens],
+                "metrics": ev.metrics,
+            }
+            for ev in evals
+        ],
+    }
+    return json.dumps(payload, ensure_ascii=False, indent=2)
 
 
 def metrics_frame(evals: list[Evaluation]) -> pd.DataFrame:

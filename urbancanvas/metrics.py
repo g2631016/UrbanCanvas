@@ -23,6 +23,8 @@ POINT_CLEARANCE = 0.5  # 建物輪郭からこれ未満の点は評価しない 
 
 METRIC_SPECS: list[tuple[str, str, str]] = [
     ("site_area", "敷地面積", "m²"),
+    ("within_site", "敷地内に収まるか", "判定"),
+    ("min_margin", "敷地境界までの最小余白", "m"),
     ("building_area", "建築面積", "m²"),
     ("gfa", "延床面積", "m²"),
     ("coverage", "建ぺい率（建築面積÷敷地面積）", "%"),
@@ -154,12 +156,15 @@ def evaluate(project: Project, option: DesignOption) -> Evaluation:
     daylight = daylight_samples(site, obstacles)
 
     has_neighbors = bool(neighbors)
+    inside = building.is_empty or site.buffer(1e-6).contains(building)
     site_area = site.area
     building_area = building.area
     gfa = sum(p.gfa(v.floors) for p, v in zip(parts, option.volumes))
     max_height = max(heights, default=0.0)
     metrics: dict[str, float | None] = {
         "site_area": site_area,
+        "within_site": 1.0 if inside else 0.0,
+        "min_margin": site.exterior.distance(building) if inside and not building.is_empty else 0.0,
         "building_area": building_area,
         "gfa": gfa,
         "coverage": building_area / site_area,
@@ -264,4 +269,6 @@ def commentary(metrics: dict[str, float | None]) -> tuple[list[str], list[str]]:
         pros.append("テラスを設け、屋外で過ごせる空間を確保している")
     if metrics["outside_buildable"] > 1:
         cons.append("建築可能範囲からはみ出した部分がある")
+    if metrics["within_site"] < 0.5:
+        cons.append("建物が敷地の外にはみ出している")
     return pros, cons

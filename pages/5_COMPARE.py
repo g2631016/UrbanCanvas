@@ -31,6 +31,12 @@ for column, ev in zip(st.columns(len(evals)), evals):
 
 st.subheader("数値の比較")
 st.dataframe(ui.metrics_frame(evals), width="stretch", hide_index=True)
+st.download_button(
+    "比較データを JSON で書き出す",
+    data=ui.options_to_json(project, evals),
+    file_name="urbancanvas_compare.json",
+    mime="application/json",
+)
 
 st.subheader("評価軸ごとの比較")
 if not axes:

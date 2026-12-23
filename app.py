@@ -96,7 +96,9 @@ with plan_col:
             f"- 建ぺい率：{ui.format_value(m['coverage'], '%')}　緑地率：{ui.format_value(m['green_ratio'], '%')}\n"
             f"- 最高高さ：{ui.format_value(m['max_height'], 'm')}　冬至日の周辺日影率：{ui.format_value(m['shadow_neighbor_ratio'], '%')}"
         )
-        if st.button("この配置を案として保存"):
+        if blank_ev.metrics["within_site"] < 0.5:
+            st.error("建物が敷地の外にはみ出しています。敷地内に収めてから保存してください。")
+        if st.button("この配置を案として保存", disabled=blank_ev.metrics["within_site"] < 0.5):
             ui.set_options(options + [replace(blank_option, name=f"手動案{len(options) + 1}")])
             st.rerun()
 
