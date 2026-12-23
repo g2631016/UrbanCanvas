@@ -6,6 +6,7 @@ import plotly.graph_objects as go
 from shapely.geometry import Polygon
 from shapely.ops import unary_union
 
+from .freeform import ARM_SUFFIX
 from .metrics import Evaluation
 from .models import Project
 from .site import build_neighbors, build_site, buildable_area, road_polygon
@@ -88,7 +89,13 @@ def site_figure(project: Project, height: int = 380) -> go.Figure:
     return fig
 
 
-def plan_figure(ev: Evaluation, title: str = "配置図", shadow_hour: int | None = None, height: int = 480) -> go.Figure:
+def plan_figure(
+    ev: Evaluation,
+    title: str = "配置図",
+    shadow_hour: int | None = None,
+    height: int = 480,
+    annotate: bool = False,
+) -> go.Figure:
     fig = go.Figure()
     _site_layers(fig, ev.site, ev.road, ev.buildable, ev.neighbor_union, ev.project.neighbor_height)
     _area(fig, ev.greens, "緑地・オープンスペース", GREEN_COLOR, 0.55)
@@ -103,6 +110,18 @@ def plan_figure(ev: Evaluation, title: str = "配置図", shadow_hour: int | Non
             _area(fig, part.atrium, f"{volume.name} 吹き抜け", ATRIUM_COLOR, 0.9, line="#0288D1")
         if part.terrace is not None:
             _area(fig, part.terrace, f"{volume.name} テラス", TERRACE_COLOR, 0.9, line="#EF6C00", dash="dot")
+    if annotate:
+        for volume, part, height_m in zip(ev.option.volumes, ev.parts, ev.heights):
+            if volume.name.endswith(ARM_SUFFIX):
+                continue
+            fig.add_annotation(
+                x=part.plan.centroid.x,
+                y=part.plan.centroid.y,
+                text=f"{volume.name}<br>{volume.floors}階・{height_m:.1f}m",
+                showarrow=False,
+                bgcolor="rgba(255,255,255,0.75)",
+                font=dict(size=11),
+            )
     _layout(fig, title, height)
     return fig
 

@@ -10,6 +10,7 @@ from typing import Any
 import pandas as pd
 import streamlit as st
 
+from .freeform import SHAPE_L, SHAPE_RECT, Building, Courtyard
 from .generator import generate_options
 from .metrics import METRIC_SPECS, Evaluation
 from .models import CONCEPTS, DesignOption, GreenZone, Project, Volume, interpret_concept
@@ -106,6 +107,75 @@ def format_value(value: float | None, unit: str) -> str:
     if unit == "階":
         return f"{value:.0f}階"
     return f"{value:,.1f} {unit}"
+
+
+def free_state() -> None:
+    st.session_state.setdefault("free_buildings", [Building("建物A", 10.0, 10.0, 10.0, 10.0, 2)])
+    st.session_state.setdefault("free_courtyard", None)
+    st.session_state.setdefault("free_version", 0)
+
+
+def get_free_buildings() -> list[Building]:
+    free_state()
+    return st.session_state["free_buildings"]
+
+
+def set_free_buildings(buildings: list[Building]) -> None:
+    st.session_state["free_buildings"] = buildings
+
+
+def get_free_courtyard() -> Courtyard | None:
+    free_state()
+    return st.session_state["free_courtyard"]
+
+
+def set_free_courtyard(courtyard: Courtyard | None) -> None:
+    st.session_state["free_courtyard"] = courtyard
+
+
+BUILDING_COLUMNS = ["name", "shape", "x", "y", "width", "depth", "arm_width", "arm_depth", "floors", "rotation"]
+
+
+def buildings_frame(buildings: list[Building]) -> pd.DataFrame:
+    rows = [
+        {
+            "name": b.name,
+            "shape": b.shape,
+            "x": b.x,
+            "y": b.y,
+            "width": b.width,
+            "depth": b.depth,
+            "arm_width": b.arm_width,
+            "arm_depth": b.arm_depth,
+            "floors": b.floors,
+            "rotation": f"{b.rotation}°",
+        }
+        for b in buildings
+    ]
+    return pd.DataFrame(rows, columns=BUILDING_COLUMNS)
+
+
+def buildings_from_frame(df: pd.DataFrame) -> list[Building]:
+    buildings = []
+    for i, row in enumerate(df.to_dict("records")):
+        width, depth, floors = _num(row.get("width")), _num(row.get("depth")), _num(row.get("floors"))
+        if not width or not depth or not floors:
+            continue  # 途中で追加された未入力行は無視する
+        buildings.append(
+            Building(
+                name=str(row.get("name") or "").strip() or f"建物{i + 1}",
+                x=_num(row.get("x"), 0.0),
+                y=_num(row.get("y"), 0.0),
+                width=width,
+                depth=depth,
+                floors=max(1, int(floors)),
+                shape=SHAPE_L if row.get("shape") == SHAPE_L else SHAPE_RECT,
+                arm_width=_num(row.get("arm_width"), 0.0),
+                arm_depth=_num(row.get("arm_depth"), 0.0),
+                rotation=90 if str(row.get("rotation")).startswith("90") else 0,
+            )
+        )
+    return buildings
 
 
 def options_to_json(project: Project, evals: list[Evaluation]) -> str:

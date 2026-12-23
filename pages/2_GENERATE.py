@@ -33,7 +33,7 @@ options = ui.get_options()
 if not options:
     st.stop()
 
-st.markdown(f"設計コンセプト「**{project.concept}**」を重視した順に並べています。案は 3. CUSTOMIZE で編集できます。")
+st.markdown(f"設計コンセプト「**{project.concept}**」を重視した順に並べています。案は 4. CUSTOMIZE で編集できます。")
 
 for start in range(0, len(options), 3):
     row = options[start : start + 3]

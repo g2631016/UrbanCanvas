@@ -104,11 +104,12 @@ with plan_col:
 
 st.divider()
 st.markdown("**次のステップ**")
-links = st.columns(5)
+links = st.columns(6)
 links[0].page_link("pages/1_PROJECT.py", label="1. 条件を詳しく設定")
 links[1].page_link("pages/2_GENERATE.py", label="2. 案の生成・一覧")
-links[2].page_link("pages/3_CUSTOMIZE.py", label="3. 案を編集")
-links[3].page_link("pages/4_EVALUATE.py", label="4. 評価・日影・採光")
-links[4].page_link("pages/5_COMPARE.py", label="5. 案を比較")
+links[2].page_link("pages/3_DESIGN.py", label="3. 自由設計（DESIGN）")
+links[3].page_link("pages/4_CUSTOMIZE.py", label="4. 案を編集")
+links[4].page_link("pages/5_EVALUATE.py", label="5. 評価・日影・採光")
+links[5].page_link("pages/6_COMPARE.py", label="6. 案を比較")
 
 ui.show_disclaimer()

@@ -84,4 +84,4 @@ st.dataframe(ui.comparison_frame(before, after, keys), width="stretch", hide_ind
 
 if st.button("編集後の案を保存（比較候補に追加）", type="primary", disabled=not inside):
     ui.set_options(options + [edited])
-    st.success(f"「{edited.name}」を保存しました。5. COMPARE で比較できます。")
+    st.success(f"「{edited.name}」を保存しました。6. COMPARE で比較できます。")
