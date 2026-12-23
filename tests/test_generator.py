@@ -1,14 +1,14 @@
 import pytest
 
+from urbancanvas.models import SITE_SHAPES, Project
 from urbancanvas.generator import generate_options
 from urbancanvas.metrics import AXIS_DEFINITIONS, axis_scores, evaluate
-from urbancanvas.models import CONCEPTS, SITE_SHAPES, Project
 
 
-@pytest.mark.parametrize("concept", CONCEPTS)
+@pytest.mark.parametrize("concept_text", ["開放的な住宅", "緑を感じる住宅", "機能的な住宅"])
 @pytest.mark.parametrize("shape", SITE_SHAPES)
-def test_generated_options_fit_buildable_area_and_limits(concept, shape):
-    project = Project(concept=concept, site_shape=shape)
+def test_generated_options_fit_buildable_area_and_limits(concept_text, shape):
+    project = Project(concept_text=concept_text, site_shape=shape)
     options = generate_options(project)
     assert {o.strategy for o in options} == {"中庭型", "複数ボリューム型", "開放的配置"}
     for option in options:

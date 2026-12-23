@@ -10,7 +10,7 @@ import streamlit as st
 
 from .generator import generate_options
 from .metrics import METRIC_SPECS, Evaluation
-from .models import DesignOption, GreenZone, Project, Volume
+from .models import DesignOption, GreenZone, Project, Volume, classify_concept
 
 DISCLAIMER = (
     "⚠️ 本アプリの評価は、概念設計段階の検討を支援するための**概念的・簡易的な評価**です。"
@@ -37,6 +37,22 @@ def get_project() -> Project:
 
 def set_project(project: Project) -> None:
     st.session_state["project"] = project
+
+
+def concept_input(prev_text: str) -> str:
+    """設計コンセプトの自由入力欄。判定結果と一致キーワードを表示する（トップとPROJECTで共通）。"""
+    text = st.text_input(
+        "設計コンセプト（自由入力）",
+        value=prev_text,
+        placeholder="例：開放的で緑を感じる住宅",
+        help="「開放感」「緑との調和」「機能性」のいずれかに、含まれるキーワードで判定します。",
+    )
+    concept, hits = classify_concept(text)
+    if hits:
+        st.caption(f"判定：**{concept}**（一致：{'、'.join(hits)}）")
+    else:
+        st.caption(f"判定：**{concept}**（一致するキーワードがないため既定値）")
+    return text
 
 
 def get_options() -> list[DesignOption]:

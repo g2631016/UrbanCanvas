@@ -1,7 +1,7 @@
 import streamlit as st
 
 from urbancanvas import ui
-from urbancanvas.models import CONCEPTS, PROGRAMS, SITE_SHAPES, Project
+from urbancanvas.models import PROGRAMS, SITE_SHAPES, Project
 from urbancanvas.plotting import site_figure
 
 st.set_page_config(page_title="UrbanCanvas | PROJECT", layout="wide")
@@ -19,7 +19,7 @@ col_a, col_b, col_c = st.columns(3)
 with col_a:
     st.subheader("用途・コンセプト")
     program = st.selectbox("用途", list(PROGRAMS), index=_index(PROGRAMS, prev.program))
-    concept = st.selectbox("設計コンセプト", list(CONCEPTS), index=_index(CONCEPTS, prev.concept))
+    concept_text = ui.concept_input(prev.concept_text)
 
 with col_b:
     st.subheader("敷地")
@@ -40,7 +40,7 @@ with col_c:
 
 project = Project(
     program=program,
-    concept=concept,
+    concept_text=concept_text,
     site_area=site_area,
     aspect_ratio=aspect_ratio,
     site_shape=site_shape,

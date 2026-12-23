@@ -12,13 +12,35 @@ SITE_SHAPES = ("矩形", "台形（道路と反対側が狭い）")
 VOID_TYPES = ("なし", "中庭", "吹き抜け")
 MATERIALS = ("コンクリート", "木材", "金属パネル", "ガラス", "レンガ")
 
+# 設計コンセプトは自由入力し、含まれるキーワードで判定する。
+CONCEPT_KEYWORDS: dict[str, tuple[str, ...]] = {
+    "開放感": ("開放", "抜け", "広々", "広がり", "明るい", "解放", "眺望"),
+    "緑との調和": ("緑", "自然", "庭", "植栽", "樹木", "環境", "芝生"),
+    "機能性": ("機能", "効率", "動線", "合理", "使いやすさ", "便利", "整理"),
+}
+DEFAULT_CONCEPT = "機能性"
+
+
+def classify_concept(text: str) -> tuple[str, list[str]]:
+    """自由入力から設計コンセプトを判定する。一致したキーワードが最も多いものを採用し、同数なら CONCEPTS の順。
+    一致がなければ DEFAULT_CONCEPT を返す。戻り値は (判定結果, 一致したキーワード)。"""
+    best, best_hits, best_score = DEFAULT_CONCEPT, [], 0
+    for concept in CONCEPTS:
+        hits = [k for k in CONCEPT_KEYWORDS[concept] if k in text]
+        score = sum(text.count(k) for k in hits)
+        if score > best_score:
+            best, best_hits, best_score = concept, hits, score
+    if best_score == 0:
+        return DEFAULT_CONCEPT, []
+    return best, best_hits
+
 
 @dataclass
 class Project:
     """敷地・条件設定。座標系は敷地南西隅を原点とし、道路は南側 (y=0 の辺) に接する。"""
 
     program: str = "住宅"
-    concept: str = "緑との調和"
+    concept_text: str = "緑との調和"
     site_area: float = 800.0
     aspect_ratio: float = 1.0  # 奥行き / 間口
     site_shape: str = SITE_SHAPES[0]
@@ -30,6 +52,10 @@ class Project:
     height_limit: float = 13.0
     max_coverage: float = 0.6  # 建ぺい率上限（0〜1）
     target_far: float = 1.5  # 目標容積率（0〜）
+
+    @property
+    def concept(self) -> str:
+        return classify_concept(self.concept_text)[0]
 
     @property
     def floor_height(self) -> float:
