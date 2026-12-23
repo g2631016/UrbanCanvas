@@ -1,4 +1,5 @@
 from dataclasses import replace
+from pathlib import Path
 
 import streamlit as st
 
@@ -15,6 +16,11 @@ st.set_page_config(page_title="UrbanCanvas", layout="wide")
 
 st.title("UrbanCanvas")
 st.caption("Explore. Design. Evaluate. 建築設計の可能性を、データとテクノロジーで広げる。")
+st.image(
+    str(Path(__file__).resolve().parent / "assets" / "hero_urbancanvas.png"),
+    width="stretch",
+    alt="白い建物と緑地のある敷地の鳥瞰イラスト（オリジナル）",
+)
 
 prev = ui.get_project()
 c1, c2, c3, c4, c5 = st.columns(5)
