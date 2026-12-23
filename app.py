@@ -5,8 +5,11 @@ import streamlit as st
 from urbancanvas import ui
 from urbancanvas.generator import STRATEGY_DESCRIPTIONS
 from urbancanvas.metrics import evaluate
-from urbancanvas.models import PROGRAMS
+from urbancanvas.models import PROGRAMS, DesignOption, Volume
 from urbancanvas.plotting import plan_figure
+from urbancanvas.site import build_site
+
+BLANK_COLUMNS = ["name", "cx", "cy", "width", "depth", "floors", "rotation", "void_type", "void_ratio"]
 
 st.set_page_config(page_title="UrbanCanvas", layout="wide")
 
@@ -48,6 +51,53 @@ if options:
                 f"- 建ぺい率：{ui.format_value(m['coverage'], '%')}　緑地率：{ui.format_value(m['green_ratio'], '%')}\n"
                 f"- 最高高さ：{ui.format_value(m['max_height'], 'm')}（{int(m['max_floors'])}階）"
             )
+
+st.divider()
+st.subheader("白紙の敷地に自分で配置する")
+st.caption("敷地の中心に1棟置いています。行を追加・編集すると図と指標がすぐ更新されます。座標は敷地南西隅が原点、道路は y=0 の南側です。")
+
+site = build_site(project)
+minx, miny, maxx, maxy = site.bounds
+if "blank_volumes" not in st.session_state:
+    st.session_state["blank_volumes"] = [Volume("棟1", (minx + maxx) / 2, (miny + maxy) / 2, 10.0, 10.0, 2)]
+
+edit_col, plan_col = st.columns([2, 3])
+with edit_col:
+    blank_df = st.data_editor(
+        ui.volumes_frame(st.session_state["blank_volumes"])[BLANK_COLUMNS],
+        num_rows="dynamic",
+        key="blank_editor",
+        width="stretch",
+        hide_index=True,
+        column_config={
+            "name": st.column_config.TextColumn("名称"),
+            "cx": st.column_config.NumberColumn("中心 x (m)", step=0.5),
+            "cy": st.column_config.NumberColumn("中心 y (m)", step=0.5),
+            "width": st.column_config.NumberColumn("幅 (m)", min_value=1.0, step=0.5),
+            "depth": st.column_config.NumberColumn("奥行き (m)", min_value=1.0, step=0.5),
+            "floors": st.column_config.NumberColumn("階数", min_value=1, max_value=30, step=1),
+            "rotation": st.column_config.NumberColumn("回転 (°)", min_value=-180.0, max_value=180.0, step=5.0),
+            "void_type": st.column_config.SelectboxColumn("空洞", options=["なし", "中庭", "吹き抜け"]),
+            "void_ratio": st.column_config.NumberColumn("空洞の大きさ (0–0.8)", min_value=0.0, max_value=0.8, step=0.05),
+        },
+    )
+
+blank_option = DesignOption(name="手動配置の案", strategy="手動配置", volumes=ui.volumes_from_frame(blank_df))
+with plan_col:
+    if not blank_option.volumes:
+        st.info("ボリュームを追加してください。")
+    else:
+        blank_ev = evaluate(project, blank_option)
+        st.plotly_chart(plan_figure(blank_ev, title="手動配置", height=420), width="stretch")
+        m = blank_ev.metrics
+        st.markdown(
+            f"- 建築面積：{ui.format_value(m['building_area'], 'm²')}　延床面積：{ui.format_value(m['gfa'], 'm²')}\n"
+            f"- 建ぺい率：{ui.format_value(m['coverage'], '%')}　緑地率：{ui.format_value(m['green_ratio'], '%')}\n"
+            f"- 最高高さ：{ui.format_value(m['max_height'], 'm')}　冬至日の周辺日影率：{ui.format_value(m['shadow_neighbor_ratio'], '%')}"
+        )
+        if st.button("この配置を案として保存"):
+            ui.set_options(options + [replace(blank_option, name=f"手動案{len(options) + 1}")])
+            st.rerun()
 
 st.divider()
 st.markdown("**次のステップ**")
