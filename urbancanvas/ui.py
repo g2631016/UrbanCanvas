@@ -8,6 +8,7 @@ from typing import Any
 import pandas as pd
 import streamlit as st
 
+from .generator import generate_options
 from .metrics import METRIC_SPECS, Evaluation
 from .models import DesignOption, GreenZone, Project, Volume
 
@@ -45,6 +46,20 @@ def get_options() -> list[DesignOption]:
 
 def set_options(options: list[DesignOption]) -> None:
     st.session_state["options"] = options
+
+
+def ensure_options(project: Project, force: bool = False) -> list[DesignOption]:
+    """条件が変わった時・未生成の時、または force 時に案を生成し直す。失敗時は空リストを返す。"""
+    init_state()
+    stale = st.session_state.get("options_project") != project
+    if force or stale or not st.session_state["options"]:
+        try:
+            st.session_state["options"] = generate_options(project)
+        except ValueError as error:
+            st.session_state["options"] = []
+            st.error(str(error))
+        st.session_state["options_project"] = project
+    return st.session_state["options"]
 
 
 def show_disclaimer() -> None:

@@ -9,12 +9,10 @@ st.title("COMPARE｜比較")
 st.caption("Phase 3：複数案を並べ、評価軸ごとに比較します。単一の総合スコアで優劣は決めません。")
 ui.show_disclaimer()
 
-options = ui.get_options()
-if len(options) < 1:
-    st.info("先に 2. GENERATE で案を生成してください。")
-    st.stop()
-
 project = ui.get_project()
+options = ui.ensure_options(project)
+if len(options) < 1:
+    st.stop()
 names = [o.name for o in options]
 selected_names = st.multiselect("比較する案", names, default=names[:3])
 axes = st.multiselect("重視する評価軸（レーダーチャートに表示）", list(AXIS_DEFINITIONS), default=list(AXIS_DEFINITIONS))

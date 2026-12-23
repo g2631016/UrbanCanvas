@@ -1,7 +1,7 @@
 import streamlit as st
 
 from urbancanvas import ui
-from urbancanvas.generator import STRATEGY_DESCRIPTIONS, generate_options
+from urbancanvas.generator import STRATEGY_DESCRIPTIONS
 from urbancanvas.metrics import evaluate
 from urbancanvas.plotting import plan_figure
 
@@ -11,15 +11,9 @@ st.caption("Phase 1 MVP：条件に応じて、配置・形状の異なる複数
 
 project = ui.get_project()
 
-if st.button("現在の条件から案を生成", type="primary"):
-    try:
-        ui.set_options(generate_options(project))
-    except ValueError as error:
-        st.error(str(error))
-
-options = ui.get_options()
+force = st.button("条件を反映して案を再生成", type="primary")
+options = ui.ensure_options(project, force=force)
 if not options:
-    st.info("「現在の条件から案を生成」を押すと、3つの案が作成されます。")
     st.stop()
 
 st.markdown(f"設計コンセプト「**{project.concept}**」を重視した順に並べています。案は 3. CUSTOMIZE で編集できます。")

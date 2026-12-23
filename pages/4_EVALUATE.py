@@ -9,12 +9,10 @@ st.title("EVALUATE｜評価・分析")
 st.caption("Phase 3：面積・占有率・緑地率・周辺との関係・簡易採光と日影を確認します。")
 ui.show_disclaimer()
 
-options = ui.get_options()
-if not options:
-    st.info("先に 2. GENERATE で案を生成してください。")
-    st.stop()
-
 project = ui.get_project()
+options = ui.ensure_options(project)
+if not options:
+    st.stop()
 names = [o.name for o in options]
 option = options[st.selectbox("評価する案", range(len(options)), format_func=lambda i: names[i])]
 ev = evaluate(project, option)

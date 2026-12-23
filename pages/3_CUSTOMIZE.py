@@ -9,12 +9,10 @@ st.set_page_config(page_title="UrbanCanvas | CUSTOMIZE", layout="wide")
 st.title("CUSTOMIZE｜編集")
 st.caption("Phase 2：建物の幅・奥行き・高さ、配置、中庭・吹き抜け・テラス、開口・外壁、緑地を編集し、編集前後を比較します。")
 
-options = ui.get_options()
-if not options:
-    st.info("先に 2. GENERATE で案を生成してください。")
-    st.stop()
-
 project = ui.get_project()
+options = ui.ensure_options(project)
+if not options:
+    st.stop()
 names = [o.name for o in options]
 base = options[st.selectbox("編集する案", range(len(options)), format_func=lambda i: names[i])]
 

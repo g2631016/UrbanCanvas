@@ -69,5 +69,5 @@ with right:
     )
     if project.effective_floors * project.floor_height > project.height_limit:
         st.warning("高さ上限が階高より小さいため、1階のみ（高さ上限を超える）として扱います。")
-    st.info("条件を変更したら、2. GENERATE で案を再生成してください。")
+    st.info("条件を変えると、2〜5 のページの案も自動で作り直されます。")
     st.caption("※ 本アプリの評価は概念的・簡易的なものです。建築基準法への適合判定ではありません。")
