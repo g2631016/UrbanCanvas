@@ -13,6 +13,7 @@ st.caption("条件から3つの配置案を作り、面積比と縦横比を指�
 project = ui.get_project()
 
 force = st.button("条件を反映して案を再生成", type="primary")
+st.button("案をリセット", on_click=ui.reset_designs)
 ui.ensure_options(project, force=force)
 
 with st.expander("矩形案を追加（面積比・縦横比を指定）", expanded=False):
@@ -31,6 +32,7 @@ with st.expander("矩形案を追加（面積比・縦横比を指定）", expan
 
 options = ui.get_options()
 if not options:
+    st.info("まだ案はありません。「条件を反映して案を再生成」か、下の「矩形案を追加」で案を作成してください。")
     st.stop()
 
 st.markdown(f"設計コンセプト「**{project.concept}**」を重視した順に並べています。案は 4. CUSTOMIZE で編集できます。")

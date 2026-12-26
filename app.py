@@ -43,6 +43,7 @@ project = replace(
 ui.set_project(project)
 
 regenerate = st.button("この条件で案を生成", type="primary")
+st.button("案をリセット", on_click=ui.reset_designs)
 options = ui.ensure_options(project, force=regenerate)
 
 if options:
@@ -59,6 +60,9 @@ if options:
                 f"- 最高高さ：{ui.format_value(m['max_height'], 'm')}（{int(m['max_floors'])}階）"
             )
 
+if not options:
+    st.info("まだ案はありません。「この条件で案を生成」を押すか、下の白紙の敷地に配置してください。")
+
 st.divider()
 st.subheader("白紙の敷地に自分で配置する")
 st.caption("敷地の中心に1棟置いています。行を追加・編集すると図と指標がすぐ更新されます。座標は敷地南西隅が原点、道路は y=0 の南側です。")
@@ -73,7 +77,7 @@ with edit_col:
     blank_df = st.data_editor(
         ui.volumes_frame(st.session_state["blank_volumes"])[BLANK_COLUMNS],
         num_rows="dynamic",
-        key="blank_editor",
+        key=f"blank_editor_{st.session_state.get('blank_version', 0)}",
         width="stretch",
         hide_index=True,
         column_config={

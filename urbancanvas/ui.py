@@ -79,11 +79,22 @@ def set_options(options: list[DesignOption]) -> None:
     st.session_state["options"] = options
 
 
+def reset_designs() -> None:
+    """生成案・保存した案・DESIGN で作成中のボリュームを空にする。敷地と条件は残す。"""
+    st.session_state["options"] = []
+    st.session_state["options_project"] = get_project()
+    st.session_state["free_buildings"] = []
+    st.session_state["free_courtyard"] = None
+    st.session_state["free_version"] = st.session_state.get("free_version", 0) + 1
+    st.session_state["blank_volumes"] = []
+    st.session_state["blank_version"] = st.session_state.get("blank_version", 0) + 1
+
+
 def ensure_options(project: Project, force: bool = False) -> list[DesignOption]:
     """条件が変わった時・未生成の時、または force 時に案を生成し直す。失敗時は空リストを返す。"""
     init_state()
     stale = st.session_state.get("options_project") != project
-    if force or stale or not st.session_state["options"]:
+    if force or stale:
         try:
             st.session_state["options"] = generate_options(project)
         except ValueError as error:
